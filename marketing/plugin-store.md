@@ -4,8 +4,7 @@ Choose a Craft user group to receive registration notifications. Used with Craft
 
 ## Features
 
-- Tell the nominated moderator group when a new user signs up.
-- Route moderation notices to every user in the selected Craft group.
+- Notify every member of a nominated Craft user group when someone signs up.
 - Let a user know when their account has been activated.
 - Edit notification content through Craft's familiar email-message controls.
 - Enable registration and activation emails separately.
