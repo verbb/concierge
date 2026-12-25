@@ -28,6 +28,8 @@ class Concierge extends Plugin
     public bool $hasCpSettings = true;
     public string $schemaVersion = '1.0.0';
 
+    private array $_registeredUserIds = [];
+
 
     // Traits
     // =========================================================================
@@ -89,8 +91,8 @@ class Concierge extends Plugin
     private function _registerCraftEventListeners(): void
     {
         Event::on(User::class, User::EVENT_AFTER_SAVE, function(ModelEvent $event) {
-            if ($event->isNew) {
-                if ($this->getSettings()->getModeratorRegistrationEmailEnabled()) {
+            if ($this->getSettings()->getModeratorRegistrationEmailEnabled()) {
+                if ($this->_isRegistration($event->sender, $event->isNew)) {
                     Concierge::$plugin->getService()->sendNewUserRegistrationEmail();
                 }
             }
@@ -101,6 +103,34 @@ class Concierge extends Plugin
                 Concierge::$plugin->getService()->sendActivatedUserEmail($event->user);
             }
         });
+    }
+
+    private function _isRegistration(User $user, bool $isNew): bool
+    {
+        // Craft can save a user again while they're registering, such as to add their photo
+        if (isset($this->_registeredUserIds[$user->id])) {
+            return false;
+        }
+
+        $request = Craft::$app->getRequest();
+        $isGuest = Craft::$app->getUser()->getIsGuest();
+
+        if ($isNew) {
+            // A signed-in person adding a user in the control panel isn't a registration
+            $isRegistration = $isGuest || !$request->getIsCpRequest();
+        } else {
+            // Craft reuses an inactive user with the same email, such as a guest customer, when someone registers.
+            // Guests can only use this action to register, never to edit a user.
+            $isRegistration = $isGuest &&
+                Craft::$app->requestedAction?->getUniqueId() === 'users/save-user' &&
+                $user->email === trim((string)$request->getBodyParam('email'));
+        }
+
+        if ($isRegistration) {
+            $this->_registeredUserIds[$user->id] = true;
+        }
+
+        return $isRegistration;
     }
 
     private function _registerEmailMessages(): void

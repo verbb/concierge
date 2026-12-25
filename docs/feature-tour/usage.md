@@ -2,7 +2,9 @@
 Concierge features email notifications, allowing you to send an email on specific user events. Each email can be enabled in Concierge's settings, with the content of each email customisable via the Craft **System Messages** utility.
 
 ## Moderate User Registration
-When a user registers on your site, you can nominate a user group to be the "moderator" of the registered user. Concierge will send an email to each member in the nominated user group, letting them know someone has registered on your site.
+When a user registers on your site, you can nominate a user group to be the "moderator" of the registered user. Concierge will send an email to each member in the nominated user group, letting them know someone has registered on your site. This includes someone who registers with the email address of an existing inactive user.
+
+Users added in the control panel by someone who's signed in don't send this email. Any other new user counts as a registration, including the user Craft creates for a guest customer when you're using Craft Commerce.
 
 Coupled with the Craft **Settings** → **Users** → **Settings** → **Deactivate users by default** setting, this is useful for letting moderators know they need to moderate new user registrations.
 

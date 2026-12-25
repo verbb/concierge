@@ -30,7 +30,7 @@ Whether to send an email to the user when their account is activated.
 
 **Type:** `bool` · **Default:** `false`
 
-Whether to send an email to moderators when a user has registered.
+Whether to send an email to moderators when a user has registered. See [Moderate User Registration](docs:feature-tour/usage#moderate-user-registration) for what counts as a registration.
 :::
 
 

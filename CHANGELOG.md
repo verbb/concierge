@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed moderators being sent a registration email when a user is added in the control panel.
+- Fixed moderators not being sent a registration email when someone registers with the email address of an existing inactive user.
+
 ## 4.0.6 - 2026-10-07
 
 ### Changed
