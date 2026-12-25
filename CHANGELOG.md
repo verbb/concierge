@@ -4,6 +4,7 @@
 
 ### Fixed
 - Fixed moderators being sent a registration email when a user is added in the control panel.
+- Fixed moderators being sent a registration email when a guest enters their email address at a Commerce checkout. The email is now sent if the customer registers when they complete their order.
 - Fixed moderators not being sent a registration email when someone registers with the email address of an existing inactive user.
 
 ## 4.0.6 - 2026-10-07

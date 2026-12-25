@@ -7,6 +7,7 @@ use verbb\concierge\variables\ConciergeVariable;
 
 use Craft;
 use craft\base\Plugin;
+use craft\commerce\elements\Order;
 use craft\elements\User;
 use craft\events\ModelEvent;
 use craft\events\RegisterEmailMessagesEvent;
@@ -29,6 +30,7 @@ class Concierge extends Plugin
     public string $schemaVersion = '1.0.0';
 
     private array $_registeredUserIds = [];
+    private array $_guestCustomerIds = [];
 
 
     // Traits
@@ -103,6 +105,43 @@ class Concierge extends Plugin
                 Concierge::$plugin->getService()->sendActivatedUserEmail($event->user);
             }
         });
+
+        if (Craft::$app->getPlugins()->isPluginInstalled('commerce') && Craft::$app->getPlugins()->isPluginEnabled('commerce')) {
+            $this->_registerCommerceEventListeners();
+        }
+    }
+
+    private function _registerCommerceEventListeners(): void
+    {
+        // Commerce registers a customer at checkout by updating the inactive user it already made for them, so compare
+        // the user from before and after the order completes.
+        Event::on(Order::class, Order::EVENT_BEFORE_COMPLETE_ORDER, function(Event $event) {
+            $customer = $event->sender->getCustomer();
+
+            if ($event->sender->registerUserOnOrderComplete && $customer && !$customer->getIsCredentialed()) {
+                $this->_guestCustomerIds[$customer->id] = true;
+            }
+        });
+
+        Event::on(Order::class, Order::EVENT_AFTER_COMPLETE_ORDER, function(Event $event) {
+            $customerId = $event->sender->getCustomerId();
+
+            if (!isset($this->_guestCustomerIds[$customerId]) || isset($this->_registeredUserIds[$customerId])) {
+                return;
+            }
+
+            unset($this->_guestCustomerIds[$customerId]);
+
+            if (!Craft::$app->getUsers()->getUserById($customerId)?->getIsCredentialed()) {
+                return;
+            }
+
+            $this->_registeredUserIds[$customerId] = true;
+
+            if ($this->getSettings()->getModeratorRegistrationEmailEnabled()) {
+                Concierge::$plugin->getService()->sendNewUserRegistrationEmail();
+            }
+        });
     }
 
     private function _isRegistration(User $user, bool $isNew): bool
@@ -117,7 +156,7 @@ class Concierge extends Plugin
 
         if ($isNew) {
             // A signed-in person adding a user in the control panel isn't a registration
-            $isRegistration = $isGuest || !$request->getIsCpRequest();
+            $isRegistration = ($isGuest || !$request->getIsCpRequest()) && !$this->_isGuestCustomer($user);
         } else {
             // Craft reuses an inactive user with the same email, such as a guest customer, when someone registers.
             // Guests can only use this action to register, never to edit a user.
@@ -131,6 +170,15 @@ class Concierge extends Plugin
         }
 
         return $isRegistration;
+    }
+
+    /**
+     * Commerce saves an inactive user as soon as a guest enters their email address, which isn't a registration.
+     */
+    private function _isGuestCustomer(User $user): bool
+    {
+        return !$user->getIsCredentialed() &&
+            str_starts_with((string)Craft::$app->requestedAction?->getUniqueId(), 'commerce/');
     }
 
     private function _registerEmailMessages(): void
