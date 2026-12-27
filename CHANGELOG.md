@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.0.7 - 2026-12-28
 
 ### Fixed
 - Fixed moderators being sent a registration email when a user is added in the control panel.
